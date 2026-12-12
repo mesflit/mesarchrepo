@@ -19,6 +19,7 @@ OFFLINE_MODE=0
 SYNC_DEPS=0
 SKIP_CHECK=0
 NO_DEPS=0
+SKIP_EXISTING=0
 
 if [[ -t 1 ]]; then
     C_RESET=$'\033[0m'
@@ -50,6 +51,7 @@ Options:
   --syncdeps           Pass -s to makepkg to install missing build dependencies
   --nodeps             Pass -d to makepkg to skip runtime/build dependency checks
   --nocheck            Skip check() phase during makepkg
+  --skip-existing      Keep existing x86_64/<pkg> if built filename (version-rel) already exists
   -h, --help           Show this help message and exit
 
 Examples:
@@ -97,6 +99,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --nocheck)
             SKIP_CHECK=1
+            shift
+            ;;
+        --skip-existing)
+            SKIP_EXISTING=1
             shift
             ;;
         -h|--help)
@@ -262,6 +268,11 @@ for pkg in "${SELECTED_PKGS[@]}"; do
             continue
         fi
 
+        if [[ "${SKIP_EXISTING}" -eq 1 && -f "${ARCH_DIR}/${new_base}" ]]; then
+            log_info "Preserving immutable published package in x86_64/: ${new_base} (same version-rel)."
+            continue
+        fi
+
         # Remove older duplicate versions of the same package in x86_64/
         shopt -s nullglob
         for existing_pkg in "${ARCH_DIR}"/*.pkg.tar.zst; do
@@ -286,6 +297,11 @@ shopt -u nullglob
 if [[ "${#repo_pkgs[@]}" -eq 0 ]]; then
     log_error "No packages available in ${ARCH_DIR} to generate repository database."
     exit 1
+fi
+
+if [[ "${SKIP_EXISTING}" -eq 1 && "${BUILT_COUNT}" -eq 0 && -f "${ARCH_DIR}/${REPO_NAME}.db" && ! -L "${ARCH_DIR}/${REPO_NAME}.db" && -f "${ARCH_DIR}/${REPO_NAME}.files" && ! -L "${ARCH_DIR}/${REPO_NAME}.files" && -f "${ARCH_DIR}/SHA256SUMS" ]]; then
+    log_ok "All built package versions already exist in x86_64/; repository database left untouched."
+    exit 0
 fi
 
 log_info "Generating Arch repository database in ${ARCH_DIR}..."

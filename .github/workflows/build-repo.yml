@@ -70,6 +70,8 @@ jobs:
           fi
           if [[ "${INPUT_CLEAN}" == "true" ]]; then
             args+=(--clean)
+          else
+            args+=(--skip-existing)
           fi
           runuser -u builder -- bash -lc 'cd "$1" && shift && ./scripts/build-repo.sh "$@"' _ "${GITHUB_WORKSPACE}" "${args[@]}"
 
