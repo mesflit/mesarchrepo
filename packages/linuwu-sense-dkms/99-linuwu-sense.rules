@@ -1,0 +1,7 @@
+# Dynamically grant root:linuwu_sense (0660) permissions to Linuwu-Sense sysfs controls
+# whenever the acer-wmi platform device is added or bound.
+ACTION=="add|bind", SUBSYSTEM=="platform", KERNEL=="acer-wmi", \
+    RUN+="/usr/bin/sh -c '/usr/bin/chgrp linuwu_sense /sys/devices/platform/acer-wmi/predator_sense/* /sys/devices/platform/acer-wmi/nitro_sense/* /sys/devices/platform/acer-wmi/four_zoned_kb/* /sys/firmware/acpi/platform_profile 2>/dev/null; /usr/bin/chmod 0660 /sys/devices/platform/acer-wmi/predator_sense/* /sys/devices/platform/acer-wmi/nitro_sense/* /sys/devices/platform/acer-wmi/four_zoned_kb/* /sys/firmware/acpi/platform_profile 2>/dev/null; true'"
+
+ACTION=="add|change", SUBSYSTEM=="platform-profile", ATTR{name}=="acer-wmi", \
+    RUN+="/usr/bin/sh -c '/usr/bin/chgrp linuwu_sense /sys%p/profile /sys/firmware/acpi/platform_profile 2>/dev/null; /usr/bin/chmod 0660 /sys%p/profile /sys/firmware/acpi/platform_profile 2>/dev/null; true'"

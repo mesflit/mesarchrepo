@@ -1,0 +1,113 @@
+# Maintainer: MesArch <mesarch@users.noreply.github.com>
+
+pkgname=linuwu-sense-dkms
+_pkgname=linuwu-sense
+pkgver=1.0.r169.4483b6c
+pkgrel=1
+pkgdesc='Kernel driver (DKMS) and CLI tools for Acer Predator and Nitro laptops (Linuwu-Sense)'
+arch=('x86_64')
+url='https://github.com/0x7375646F/Linuwu-Sense'
+license=('GPL-3.0-or-later')
+depends=('dkms')
+makedepends=('git')
+optdepends=(
+    'linuwu-sense-gui: Lightweight native GTK4 GUI control panel'
+    'python: CLI helper and Turbo OSD script'
+    'python-gobject: Turbo OSD popup notification'
+    'gtk3: Turbo OSD popup notification'
+)
+provides=('linuwu-sense')
+conflicts=('linuwu-sense' 'linuwu-sense-dkms-git')
+install=linuwu-sense-dkms.install
+source=(
+    'git+https://github.com/0x7375646F/Linuwu-Sense.git'
+    '99-linuwu-sense.rules'
+    'linuwu-sense.sysusers'
+    'linuwu-sense.tmpfiles'
+    'blacklist-acer_wmi.conf'
+    'linuwu_sense.conf'
+    'linuwu_sense.service'
+    'dkms.conf.arch'
+)
+sha256sums=(
+    'SKIP'
+    '5a8795125597a83d8933178f87976fcf3890efd64de6c3caaf521f03101b1bd5'
+    '6e6f291b0b5cf10844903d50c49c5d278f34f6797b923816dcb3b33c5a39cba5'
+    '1917c6e558f31a3dbafa2bf1cc1c85e39eaae9522d1de8c7a26099ef383aa1cd'
+    '8cdfdc293c04c99f61b30159a5f971e2aefe826cd59b934d11c54fe32be386fb'
+    '02b5e3533865fc3687f699cfbd96313f91268f6b168fef930b2c04a919d1ce55'
+    '4544069b21f531e1cc6b321800ed9a5498a5408cd0e2dc7ef7c5a2e18842ec76'
+    '6be94391ffbb6432fd55cf17220134597b3f80bf6c32ff022f20a35e9e143949'
+)
+
+pkgver() {
+    cd "${srcdir}/Linuwu-Sense"
+    printf "1.0.r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+package() {
+    local _dkms_dir="${pkgdir}/usr/src/${_pkgname}-${pkgver}"
+
+    cd "${srcdir}/Linuwu-Sense"
+
+    # DKMS kernel module sources
+    install -Dm644 src/linuwu_sense.c "${_dkms_dir}/src/linuwu_sense.c"
+    install -Dm755 dkms-sign.sh "${_dkms_dir}/dkms-sign.sh"
+
+    # Clean DKMS dkms.conf with exact package version
+    sed "s/@PKGVER@/${pkgver}/g" "${srcdir}/dkms.conf.arch" > "${_dkms_dir}/dkms.conf"
+    chmod 0644 "${_dkms_dir}/dkms.conf"
+
+    # Clean DKMS Makefile (no sudo inside make all; auto-detects Clang/LLVM kernels)
+    cat << 'EOF' > "${_dkms_dir}/Makefile"
+obj-m := src/linuwu_sense.o
+
+KVER ?= $(if $(KERNELRELEASE),$(KERNELRELEASE),$(shell uname -r))
+KDIR ?= /lib/modules/$(KVER)/build
+PWD  := $(shell pwd)
+
+ifeq ($(origin LLVM), undefined)
+  ifneq ($(wildcard $(KDIR)/.config),)
+    ifneq ($(shell grep -s '^CONFIG_CC_IS_CLANG=y$$' $(KDIR)/.config),)
+      KBUILD_EXTRA_ARGS += LLVM=1
+    endif
+  endif
+endif
+
+all:
+	$(MAKE) --no-print-directory -C "$(KDIR)" M="$(PWD)" $(KBUILD_EXTRA_ARGS) modules
+
+clean:
+	$(MAKE) --no-print-directory -C "$(KDIR)" M="$(PWD)" $(KBUILD_EXTRA_ARGS) clean
+EOF
+    chmod 0644 "${_dkms_dir}/Makefile"
+
+    # Arch system integration files (/usr/lib, never /etc)
+    install -Dm644 "${srcdir}/blacklist-acer_wmi.conf" \
+        "${pkgdir}/usr/lib/modprobe.d/blacklist-acer_wmi.conf"
+    install -Dm644 "${srcdir}/linuwu_sense.conf" \
+        "${pkgdir}/usr/lib/modules-load.d/linuwu_sense.conf"
+    install -Dm644 "${srcdir}/linuwu-sense.sysusers" \
+        "${pkgdir}/usr/lib/sysusers.d/linuwu-sense.conf"
+    install -Dm644 "${srcdir}/linuwu-sense.tmpfiles" \
+        "${pkgdir}/usr/lib/tmpfiles.d/linuwu-sense.conf"
+    install -Dm644 "${srcdir}/99-linuwu-sense.rules" \
+        "${pkgdir}/usr/lib/udev/rules.d/99-linuwu-sense.rules"
+    install -Dm644 "${srcdir}/linuwu_sense.service" \
+        "${pkgdir}/usr/lib/systemd/system/linuwu_sense.service"
+
+    # Upstream CLI helper
+    install -Dm755 Linuwu-Sense.py "${pkgdir}/usr/bin/linuwu-sense"
+
+    # Optional Turbo OSD script and systemd user unit
+    install -Dm755 osd/linuwu_turbo_osd.py \
+        "${pkgdir}/usr/lib/linuwu-sense/linuwu_turbo_osd.py"
+    install -dm755 "${pkgdir}/usr/lib/systemd/user"
+    sed 's|%h/.local/share/linuwu-sense/linuwu_turbo_osd.py|/usr/lib/linuwu-sense/linuwu_turbo_osd.py|g' \
+        osd/linuwu-turbo-osd.service \
+        > "${pkgdir}/usr/lib/systemd/user/linuwu-turbo-osd.service"
+    chmod 0644 "${pkgdir}/usr/lib/systemd/user/linuwu-turbo-osd.service"
+
+    # License
+    install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

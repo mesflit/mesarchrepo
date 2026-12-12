@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>MesArch</vendor>
+  <vendor_url>https://github.com/0x7375646F/Linuwu-Sense</vendor_url>
+
+  <action id="org.mesarch.linuwu-sense.write-sysfs">
+    <description>Modify Acer Predator/Nitro hardware controls</description>
+    <description xml:lang="tr">Acer Predator/Nitro donanım ayarlarını değiştir</description>
+    <message>Authentication is required to change Linuwu Sense hardware settings (thermal profile, fans, RGB, battery).</message>
+    <message xml:lang="tr">Linuwu Sense donanım ayarlarını (termal profil, fanlar, RGB, pil) değiştirmek için kimlik doğrulama gerekiyor.</message>
+    <icon_name>linuwu-sense-gui</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/linuwu-sense-gui/linuwu-sense-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
+  </action>
+</policyconfig>

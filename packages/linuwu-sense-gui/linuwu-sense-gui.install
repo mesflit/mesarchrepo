@@ -1,0 +1,25 @@
+post_install() {
+    cat <<'EOF'
+==> linuwu-sense-gui installed successfully!
+  -> Hardware control requires the kernel driver package:
+       sudo pacman -S linuwu-sense-dkms
+     (Make sure matching kernel headers are installed, e.g. linux-headers,
+      linux-zen-headers, or linux-cachyos-headers.)
+  -> Add your user to the 'linuwu_sense' group for passwordless hardware control:
+       sudo usermod -aG linuwu_sense "$USER"
+     Log out and back in (or reboot) for group membership to take effect.
+     If not in 'linuwu_sense', Polkit authentication is used automatically as fallback.
+  -> To preview the UI without Acer hardware or the kernel driver, run:
+       linuwu-sense-gui --demo
+EOF
+}
+
+post_upgrade() {
+    cat <<'EOF'
+==> linuwu-sense-gui upgraded.
+  -> Restart any running linuwu-sense-gui instance to use the new version.
+  -> Ensure 'linuwu-sense-dkms' is installed and your user is in 'linuwu_sense':
+       sudo usermod -aG linuwu_sense "$USER"
+  -> Preview without hardware anytime using: linuwu-sense-gui --demo
+EOF
+}

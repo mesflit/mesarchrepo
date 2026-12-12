@@ -1,0 +1,62 @@
+# Maintainer: mesflit <https://github.com/mesflit>
+pkgname=linuwu-sense-gui
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Native GTK4/libadwaita control center for Acer Predator/Nitro laptops (Linuwu-Sense)'
+arch=('x86_64')
+url='https://github.com/mesflit/mesarchrepo'
+license=('GPL-3.0-or-later')
+depends=('gtk4' 'libadwaita' 'hicolor-icon-theme')
+makedepends=('gcc' 'make' 'pkgconf')
+optdepends=(
+    'linuwu-sense-dkms: Acer Predator/Nitro kernel driver (required for hardware control)'
+    'polkit: Elevated write fallback when user is not in linuwu_sense group'
+)
+options=('!debug')
+install="${pkgname}.install"
+source=()
+sha256sums=()
+
+_find_repo_root() {
+    if [[ -n "${MESARCH_REPO_ROOT:-}" && -d "${MESARCH_REPO_ROOT}/src/linuwu-sense-gui" ]]; then
+        printf '%s\n' "${MESARCH_REPO_ROOT}"
+    elif [[ -d "${startdir}/../../src/linuwu-sense-gui" ]]; then
+        (cd "${startdir}/../.." && pwd)
+    else
+        echo "ERROR: Could not locate src/linuwu-sense-gui (checked MESARCH_REPO_ROOT and ${startdir}/../..)" >&2
+        return 1
+    fi
+}
+
+prepare() {
+    local repo_root
+    repo_root="$(_find_repo_root)"
+
+    rm -rf "${srcdir}/${pkgname}"
+    cp -a "${repo_root}/src/linuwu-sense-gui" "${srcdir}/${pkgname}"
+    rm -rf "${srcdir}/${pkgname}/build"
+
+    if [[ -f "${repo_root}/LICENSE" ]]; then
+        cp -f "${repo_root}/LICENSE" "${srcdir}/LICENSE"
+    fi
+}
+
+build() {
+    cd "${srcdir}/${pkgname}"
+    make clean
+    make
+}
+
+check() {
+    cd "${srcdir}/${pkgname}"
+    make test
+}
+
+package() {
+    cd "${srcdir}/${pkgname}"
+    make install DESTDIR="${pkgdir}" PREFIX=/usr
+
+    if [[ -f "${srcdir}/LICENSE" ]]; then
+        install -Dm644 "${srcdir}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    fi
+}

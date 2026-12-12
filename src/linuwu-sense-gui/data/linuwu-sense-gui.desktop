@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Linuwu Sense Control
+Name[tr]=Linuwu Sense Kontrol
+GenericName=Acer Predator & Nitro Hardware Controller
+GenericName[tr]=Acer Predator & Nitro Donanım Denetleyici
+Comment=Control thermal profiles, fan speeds, 4-zone RGB keyboard, and battery settings on Acer gaming laptops
+Comment[tr]=Acer oyuncu dizüstü bilgisayarlarında termal profilleri, fan hızlarını, 4 bölgeli RGB klavyeyi ve pil ayarlarını yönetin
+Exec=linuwu-sense-gui
+Icon=linuwu-sense-gui
+Terminal=false
+Categories=System;Settings;HardwareSettings;
+Keywords=Acer;Predator;Nitro;Linuwu;Fan;RGB;Thermal;Battery;
+StartupNotify=true
+StartupWMClass=org.mesarch.LinuwuSense

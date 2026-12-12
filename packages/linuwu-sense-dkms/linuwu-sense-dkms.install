@@ -1,0 +1,32 @@
+post_install() {
+    cat << 'EOF'
+==> Linuwu-Sense DKMS installed.
+==>
+==> Next steps:
+==>   1. Ensure kernel headers are installed for your kernel(s)
+==>      (e.g. linux-headers, linux-lts-headers, linux-cachyos-headers).
+==>   2. Add your user to the linuwu_sense group for non-root control:
+==>        sudo usermod -aG linuwu_sense "$USER"
+==>   3. (Optional) Enable state persistence on shutdown:
+==>        sudo systemctl enable --now linuwu_sense.service
+==>   4. (Optional) Enable Turbo hotkey OSD popup (requires python-gobject, gtk3):
+==>        systemctl --user enable --now linuwu-turbo-osd.service
+==>   5. Reboot (or run: sudo rmmod acer_wmi && sudo modprobe linuwu_sense)
+==>      and log back in for group membership to take effect.
+EOF
+}
+
+post_upgrade() {
+    cat << 'EOF'
+==> Linuwu-Sense DKMS upgraded.
+==> Reboot (or reload the linuwu_sense module) to use the newly built driver.
+EOF
+}
+
+post_remove() {
+    cat << 'EOF'
+==> Linuwu-Sense DKMS removed.
+==> If you enabled them, disable linuwu_sense.service and/or linuwu-turbo-osd.service.
+==> Reboot (or run: sudo modprobe acer_wmi) to restore the stock acer_wmi driver.
+EOF
+}

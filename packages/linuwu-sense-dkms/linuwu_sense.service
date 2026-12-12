@@ -1,0 +1,11 @@
+[Unit]
+Description=Unload linuwu_sense module at shutdown to persist hardware state
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/true
+ExecStop=-/usr/bin/rmmod linuwu_sense
+
+[Install]
+WantedBy=multi-user.target

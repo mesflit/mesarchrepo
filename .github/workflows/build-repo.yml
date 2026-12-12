@@ -1,0 +1,96 @@
+name: Build Arch Repository
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'packages/**'
+      - 'src/**'
+      - 'scripts/**'
+      - '.github/workflows/build-repo.yml'
+  schedule:
+    # Weekly Monday at 04:00 UTC to pick up upstream 0x7375646F/Linuwu-Sense updates
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'Build only a single package (leave empty to build all)'
+        required: false
+        default: ''
+      clean:
+        description: 'Clean cached sources before building'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-repo
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+
+    steps:
+      - name: Install build dependencies
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed \
+            git \
+            gtk4 \
+            libadwaita \
+            hicolor-icon-theme \
+            dkms \
+            pkgconf
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure non-root builder user
+        run: |
+          id -u builder >/dev/null 2>&1 || useradd -m -s /bin/bash builder
+          chown -R builder:builder "${GITHUB_WORKSPACE}"
+
+      - name: Build packages and update x86_64 repository
+        env:
+          INPUT_PACKAGE: ${{ inputs.package }}
+          INPUT_CLEAN: ${{ inputs.clean }}
+        run: |
+          args=()
+          if [[ -n "${INPUT_PACKAGE}" ]]; then
+            args+=(--pkg "${INPUT_PACKAGE}")
+          fi
+          if [[ "${INPUT_CLEAN}" == "true" ]]; then
+            args+=(--clean)
+          fi
+          runuser -u builder -- bash -lc 'cd "$1" && shift && ./scripts/build-repo.sh "$@"' _ "${GITHUB_WORKSPACE}" "${args[@]}"
+
+      - name: Verify repository files and checksums
+        run: |
+          test ! -L x86_64/mesarchrepo.db && test -f x86_64/mesarchrepo.db
+          test ! -L x86_64/mesarchrepo.files && test -f x86_64/mesarchrepo.files
+          (cd x86_64 && sha256sum -c SHA256SUMS)
+
+      - name: Commit and push updated x86_64/
+        run: |
+          git config --global --add safe.directory "${GITHUB_WORKSPACE}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A x86_64/
+
+          if git diff --cached --quiet; then
+            echo "No changes in x86_64/ to commit."
+            exit 0
+          fi
+
+          git commit -m "chore(repo): update x86_64 packages and database [skip ci]"
+          git push origin HEAD:main

@@ -1,0 +1,5 @@
+# Safely adjust permissions on existing Linuwu-Sense sysfs controls (z ignores missing paths)
+z /sys/devices/platform/acer-wmi/predator_sense/* 0660 root linuwu_sense - -
+z /sys/devices/platform/acer-wmi/nitro_sense/* 0660 root linuwu_sense - -
+z /sys/devices/platform/acer-wmi/four_zoned_kb/* 0660 root linuwu_sense - -
+z /sys/firmware/acpi/platform_profile 0660 root linuwu_sense - -

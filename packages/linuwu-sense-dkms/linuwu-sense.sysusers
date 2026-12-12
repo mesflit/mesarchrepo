@@ -1,0 +1,2 @@
+# Group for non-root access to Linuwu-Sense sysfs controls
+g linuwu_sense -
